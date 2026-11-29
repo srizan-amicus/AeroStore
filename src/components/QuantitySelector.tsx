@@ -1,6 +1,6 @@
-import { StyleSheet, Text, View } from "react-native";
-
 import { Button } from "@/components/ui";
+import { COLORS } from "@/constants/theme";
+import { StyleSheet, Text, View } from "react-native";
 
 interface QuantitySelectorProps {
   quantity: number;
@@ -73,6 +73,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: 14,
     fontWeight: "700",
-    color: "#062723",
+    color: COLORS.textPrimary,
   },
 });

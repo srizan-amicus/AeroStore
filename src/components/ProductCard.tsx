@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Animated,
   Image,
@@ -10,6 +10,7 @@ import {
 
 import { Card } from "@/components/ui";
 import { COLORS } from "@/constants/theme";
+import { useCart } from "@/context/CartContext";
 import type { Product } from "@/types/product";
 
 interface ProductCardProps {
@@ -19,11 +20,17 @@ interface ProductCardProps {
 const cardBackground = COLORS.card ?? COLORS.surface;
 
 export default function ProductCard({ product }: ProductCardProps) {
-  const [quantity, setQuantity] = useState(0);
+  const { items, addToCart, decreaseQuantity } = useCart();
+
+  const cartItem = items.find((item) => item.id === product.id);
+  const quantity = cartItem?.quantity ?? 0;
 
   const scale = useRef(new Animated.Value(0.8)).current;
+  const messageOpacity = useRef(new Animated.Value(0)).current;
+  const messageTranslateY = useRef(new Animated.Value(-8)).current;
 
-  // Price formatting
+  const [feedback, setFeedback] = useState("");
+
   const formattedPrice = new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
@@ -33,7 +40,6 @@ export default function ProductCard({ product }: ProductCardProps) {
   const totalPrice = product.price * (quantity || 1);
   const displayPrice = formattedPrice.format(totalPrice);
 
-  // Animate quantity bar when it appears
   const showQuantityControls = () => {
     scale.setValue(0.8);
 
@@ -44,23 +50,66 @@ export default function ProductCard({ product }: ProductCardProps) {
     }).start();
   };
 
-  // Quantity handlers
-  const handleAdd = () => {
-    setQuantity(1);
-    showQuantityControls();
+  const showFeedback = (message: string) => {
+    setFeedback(message);
+
+    messageOpacity.stopAnimation();
+    messageTranslateY.stopAnimation();
+
+    messageOpacity.setValue(0);
+    messageTranslateY.setValue(-8);
+
+    Animated.sequence([
+      Animated.parallel([
+        Animated.timing(messageOpacity, {
+          toValue: 1,
+          duration: 180,
+          useNativeDriver: true,
+        }),
+        Animated.timing(messageTranslateY, {
+          toValue: 0,
+          duration: 180,
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.delay(900),
+      Animated.timing(messageOpacity, {
+        toValue: 0,
+        duration: 250,
+        useNativeDriver: true,
+      }),
+    ]).start();
   };
 
-  const handleDecrease = () => {
-    setQuantity((current) => Math.max(0, current - 1));
+  useEffect(() => {
+    return () => {
+      messageOpacity.stopAnimation();
+      messageTranslateY.stopAnimation();
+    };
+  }, [messageOpacity, messageTranslateY]);
+
+  const handleAdd = () => {
+    addToCart(product);
+    showQuantityControls();
+    showFeedback("Item added");
   };
 
   const handleIncrease = () => {
-    setQuantity((current) => Math.min(10, current + 1));
+    if (quantity >= 10) return;
+
+    addToCart(product);
+    showFeedback("Item added");
+  };
+
+  const handleDecrease = () => {
+    if (quantity <= 0) return;
+
+    decreaseQuantity(product.id);
+    showFeedback("Item removed");
   };
 
   return (
     <Card variant="default" padding="none" style={styles.card}>
-      {/* Product Image and Quantity Overlay */}
       <View style={styles.imageContainer}>
         <Image
           source={{ uri: product.image }}
@@ -69,7 +118,20 @@ export default function ProductCard({ product }: ProductCardProps) {
           accessibilityLabel={product.title}
         />
 
-        {/* Initial Add Button */}
+        {/* Animated cart feedback */}
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.feedbackMessage,
+            {
+              opacity: messageOpacity,
+              transform: [{ translateY: messageTranslateY }],
+            },
+          ]}
+        >
+          <Text style={styles.feedbackText}>{feedback}</Text>
+        </Animated.View>
+
         {quantity === 0 ? (
           <Pressable
             onPress={handleAdd}
@@ -80,7 +142,6 @@ export default function ProductCard({ product }: ProductCardProps) {
             <Text style={styles.addButtonText}>+</Text>
           </Pressable>
         ) : (
-          /* Expanded Quantity Bar */
           <Animated.View
             style={[styles.quantityControls, { transform: [{ scale }] }]}
           >
@@ -117,7 +178,6 @@ export default function ProductCard({ product }: ProductCardProps) {
         )}
       </View>
 
-      {/* Product Details */}
       <View style={styles.details}>
         <View style={styles.titleRatingRow}>
           <Text style={styles.title} numberOfLines={2}>
@@ -147,7 +207,6 @@ const styles = StyleSheet.create({
     borderColor: COLORS.borderSubtle,
   },
 
-  // Image wrapper allows controls to overlay the image.
   imageContainer: {
     height: 150,
     width: "100%",
@@ -163,7 +222,24 @@ const styles = StyleSheet.create({
     resizeMode: "contain",
   },
 
-  // Small circular Add button in the bottom-right corner.
+  feedbackMessage: {
+    position: "absolute",
+    top: 9,
+    alignSelf: "center",
+    backgroundColor: COLORS.accent,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    zIndex: 2,
+    elevation: 4,
+  },
+
+  feedbackText: {
+    color: COLORS.textOnAccent,
+    fontSize: 10,
+    fontWeight: "700",
+  },
+
   addButton: {
     position: "absolute",
     right: 7,
@@ -184,7 +260,6 @@ const styles = StyleSheet.create({
     color: COLORS.textOnAccent,
   },
 
-  // Full-width quantity bar at the bottom of the image.
   quantityControls: {
     position: "absolute",
     left: 8,

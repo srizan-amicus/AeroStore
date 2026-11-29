@@ -1,53 +1,113 @@
-import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import ShippingForm from "@/components/checkout/ShippingForm";
 import { COLORS } from "@/constants/theme";
+import { useCart } from "@/context/CartContext";
 import type { CheckoutSubmission } from "@/types/checkout";
 
 export default function CheckoutScreen() {
   const router = useRouter();
+
+  const { cartSubtotal, clearCart } = useCart();
+
   const [submission, setSubmission] = useState<CheckoutSubmission | null>(null);
+
+  const [orderPlaced, setOrderPlaced] = useState(false);
+
+  const formatPrice = (price: number) =>
+    new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 0,
+    }).format(price);
+
+  const orderTotal = submission ? cartSubtotal + submission.shippingCost : 0;
+
+  const handlePlaceOrder = () => {
+    if (!submission) return;
+
+    clearCart();
+    setOrderPlaced(true);
+  };
+
+  useEffect(() => {
+    if (!orderPlaced) return;
+
+    const timeout = setTimeout(() => {
+      router.replace("/(tabs)");
+    }, 2500);
+
+    return () => clearTimeout(timeout);
+  }, [orderPlaced, router]);
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.header}>
-        <Pressable
-          onPress={() => router.back()}
-          style={styles.backButton}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-        >
-          <Ionicons name="arrow-back" size={21} color={COLORS.textPrimary} />
-        </Pressable>
+        {!orderPlaced && (
+          <Pressable
+            onPress={() => router.back()}
+            style={styles.backButton}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+          >
+            <Ionicons name="arrow-back" size={21} color={COLORS.textPrimary} />
+          </Pressable>
+        )}
 
         <View style={styles.headerTitle}>
           <Text style={styles.brand}>AEROSTORE</Text>
-          <Text style={styles.headerSubtitle}>CHECKOUT</Text>
+          <Text style={styles.headerSubtitle}>
+            {orderPlaced ? "ORDER CONFIRMATION" : "CHECKOUT"}
+          </Text>
         </View>
       </View>
 
-      {submission ? (
+      {orderPlaced ? (
+        <View style={styles.successContainer}>
+          <View style={styles.successIcon}>
+            <Ionicons name="checkmark" size={42} color={COLORS.textOnAccent} />
+          </View>
+
+          <Text style={styles.successTitle}>Order Successful!</Text>
+
+          <Text style={styles.successDescription}>
+            Thank you for shopping with AeroStore. Your order has been placed
+            successfully.
+          </Text>
+
+          <View style={styles.successDivider} />
+
+          <View style={styles.redirectContainer}>
+            <ActivityIndicator size="small" color={COLORS.accent} />
+            <Text style={styles.redirectText}>Redirecting you to Home...</Text>
+          </View>
+        </View>
+      ) : submission ? (
         <ScrollView
           contentContainerStyle={styles.confirmationContainer}
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.successIcon}>
-            <Ionicons name="checkmark" size={34} color={COLORS.textOnAccent} />
-          </View>
+          <Text style={styles.eyebrow}>FINAL STEP</Text>
 
-          <Text style={styles.successTitle}>Shipping Details Saved</Text>
+          <Text style={styles.heading}>Review Your Order</Text>
 
-          <Text style={styles.successDescription}>
-            Your delivery information has been validated successfully.
+          <Text style={styles.subtitle}>
+            Please verify your delivery details before placing your order.
           </Text>
 
           <View style={styles.summaryCard}>
-            <Text style={styles.summaryHeading}>DELIVERY SUMMARY</Text>
+            <Text style={styles.summaryHeading}>DELIVERY ADDRESS</Text>
 
             <Text style={styles.customerName}>
               {submission.shippingDetails.fullName}
@@ -56,6 +116,7 @@ export default function CheckoutScreen() {
             <Text style={styles.summaryText}>
               {submission.shippingDetails.address}
             </Text>
+
             <Text style={styles.summaryText}>
               {submission.shippingDetails.city},{" "}
               {submission.shippingDetails.state} -{" "}
@@ -63,6 +124,27 @@ export default function CheckoutScreen() {
             </Text>
 
             <View style={styles.summaryDivider} />
+
+            <Text style={styles.summaryHeading}>CONTACT INFORMATION</Text>
+
+            <Text style={styles.summaryText}>
+              {submission.shippingDetails.email}
+            </Text>
+
+            <Text style={styles.summaryText}>
+              {submission.shippingDetails.phone}
+            </Text>
+
+            <View style={styles.summaryDivider} />
+
+            <Text style={styles.summaryHeading}>ORDER SUMMARY</Text>
+
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Products Subtotal</Text>
+              <Text style={styles.summaryValue}>
+                {formatPrice(cartSubtotal)}
+              </Text>
+            </View>
 
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Shipping Method</Text>
@@ -78,31 +160,24 @@ export default function CheckoutScreen() {
               <Text style={styles.summaryValue}>
                 {submission.shippingCost === 0
                   ? "FREE"
-                  : `₹${submission.shippingCost}`}
+                  : formatPrice(submission.shippingCost)}
               </Text>
             </View>
 
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Email</Text>
-              <Text style={styles.summaryValue}>
-                {submission.shippingDetails.email}
-              </Text>
-            </View>
+            <View style={styles.summaryDivider} />
 
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Phone</Text>
-              <Text style={styles.summaryValue}>
-                {submission.shippingDetails.phone}
-              </Text>
+              <Text style={styles.totalLabel}>Order Total</Text>
+              <Text style={styles.totalValue}>{formatPrice(orderTotal)}</Text>
             </View>
           </View>
 
           <Pressable
             style={styles.primaryButton}
-            onPress={() => router.replace("/(tabs)")}
+            onPress={handlePlaceOrder}
             accessibilityRole="button"
           >
-            <Text style={styles.primaryButtonText}>Back to Home</Text>
+            <Text style={styles.primaryButtonText}>Order Now</Text>
             <Ionicons
               name="arrow-forward"
               size={18}
@@ -138,11 +213,14 @@ const styles = StyleSheet.create({
     height: 62,
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     paddingHorizontal: 20,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.borderSubtle,
   },
   backButton: {
+    position: "absolute",
+    left: 20,
     width: 38,
     height: 38,
     borderRadius: 12,
@@ -151,9 +229,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   headerTitle: {
-    flex: 1,
     alignItems: "center",
-    marginRight: 38,
   },
   brand: {
     color: COLORS.textPrimary,
@@ -174,34 +250,29 @@ const styles = StyleSheet.create({
   confirmationContainer: {
     flexGrow: 1,
     padding: 22,
-    paddingTop: 42,
-    alignItems: "center",
+    paddingTop: 28,
+    paddingBottom: 35,
   },
-  successIcon: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    backgroundColor: COLORS.accent,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 22,
-  },
-  successTitle: {
-    color: COLORS.textPrimary,
-    fontSize: 23,
+  eyebrow: {
+    color: COLORS.textSecondary,
+    fontSize: 10,
     fontWeight: "700",
-    textAlign: "center",
+    letterSpacing: 2,
   },
-  successDescription: {
+  heading: {
+    color: COLORS.textPrimary,
+    fontSize: 26,
+    fontWeight: "700",
+    marginTop: 8,
+  },
+  subtitle: {
     color: COLORS.textSecondary,
     fontSize: 13,
     lineHeight: 20,
-    textAlign: "center",
-    marginTop: 9,
-    marginBottom: 30,
+    marginTop: 8,
+    marginBottom: 24,
   },
   summaryCard: {
-    width: "100%",
     backgroundColor: COLORS.card,
     borderRadius: 16,
     borderWidth: 1,
@@ -213,23 +284,23 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "700",
     letterSpacing: 1.5,
-    marginBottom: 18,
+    marginBottom: 14,
   },
   customerName: {
     color: COLORS.textPrimary,
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: "700",
-    marginBottom: 8,
+    marginBottom: 7,
   },
   summaryText: {
     color: COLORS.textSecondary,
-    fontSize: 13,
+    fontSize: 12,
     lineHeight: 20,
   },
   summaryDivider: {
     height: 1,
     backgroundColor: COLORS.borderSubtle,
-    marginVertical: 18,
+    marginVertical: 17,
   },
   summaryRow: {
     flexDirection: "row",
@@ -249,12 +320,21 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     textAlign: "right",
   },
+  totalLabel: {
+    color: COLORS.textPrimary,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  totalValue: {
+    color: COLORS.textPrimary,
+    fontSize: 17,
+    fontWeight: "800",
+  },
   primaryButton: {
-    width: "100%",
     height: 54,
     backgroundColor: COLORS.accent,
     borderRadius: 12,
-    marginTop: 26,
+    marginTop: 24,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -267,11 +347,55 @@ const styles = StyleSheet.create({
   },
   secondaryButton: {
     padding: 16,
-    marginTop: 6,
+    alignItems: "center",
+    marginTop: 5,
   },
   secondaryButtonText: {
     color: COLORS.textSecondary,
     fontSize: 13,
     fontWeight: "600",
+  },
+  successContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 35,
+  },
+  successIcon: {
+    width: 86,
+    height: 86,
+    borderRadius: 43,
+    backgroundColor: COLORS.accent,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 25,
+  },
+  successTitle: {
+    color: COLORS.textPrimary,
+    fontSize: 25,
+    fontWeight: "800",
+    textAlign: "center",
+  },
+  successDescription: {
+    color: COLORS.textSecondary,
+    fontSize: 13,
+    lineHeight: 21,
+    textAlign: "center",
+    marginTop: 12,
+  },
+  successDivider: {
+    width: 55,
+    height: 2,
+    backgroundColor: COLORS.borderSubtle,
+    marginVertical: 28,
+  },
+  redirectContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  redirectText: {
+    color: COLORS.textSecondary,
+    fontSize: 12,
   },
 });
