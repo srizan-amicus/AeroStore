@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  Animated,
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
+    Animated,
+    Image,
+    Pressable,
+    StyleSheet,
+    Text,
+    View,
 } from "react-native";
 
 import { Card } from "@/components/ui";
 import { COLORS } from "@/constants/theme";
-import { useCart } from "@/context/CartContext";
+import { useCart } from "@/context/cart/CartContext";
 import type { Product } from "@/types/product";
 
 interface ProductCardProps {

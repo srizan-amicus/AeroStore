@@ -1,7 +1,7 @@
 import { Stack } from "expo-router";
 
 import { COLORS } from "@/constants/theme";
-import { CartProvider } from "@/context/CartContext";
+import { CartProvider } from "@/context/cart/CartContext";
 
 export default function RootLayout() {
   return (

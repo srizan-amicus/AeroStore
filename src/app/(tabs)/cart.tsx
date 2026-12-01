@@ -1,18 +1,18 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import {
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
+    Image,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import QuantitySelector from "@/components/QuantitySelector";
 import { COLORS } from "@/constants/theme";
-import { useCart } from "@/context/CartContext";
+import { useCart } from "@/context/cart/CartContext";
 
 export default function CartScreen() {
   const router = useRouter();
