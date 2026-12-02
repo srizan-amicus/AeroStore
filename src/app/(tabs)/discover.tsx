@@ -30,8 +30,8 @@ export default function DiscoverScreen() {
 
   const { width } = useWindowDimensions();
 
-  const horizontalPadding = 20;
-  const columnGap = 14;
+  const horizontalPadding = 10;
+  const columnGap = 10;
 
   const cardWidth = (width - horizontalPadding * 2 - columnGap) / 2;
 
@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
   },
 
   listContent: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 10,
     paddingTop: 24,
     paddingBottom: 32,
     flexGrow: 1,
