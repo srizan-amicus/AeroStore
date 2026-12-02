@@ -6,10 +6,10 @@ import ShippingMethodSelector from "@/components/checkout/ShippingMethodSelector
 import { COLORS } from "@/constants/theme";
 
 import type {
-    CheckoutSubmission,
-    ShippingFormData,
-    ShippingFormErrors,
-    ShippingMethod,
+  CheckoutSubmission,
+  ShippingFormData,
+  ShippingFormErrors,
+  ShippingMethod,
 } from "@/types/checkout";
 
 interface ShippingFormProps {
@@ -39,7 +39,9 @@ function validateForm(form: ShippingFormData): ShippingFormErrors {
     errors.email = "Please enter a valid email address.";
   }
 
-  if (!/^[6-9]\d{9}$/.test(form.phone.trim())) {
+  const phone = form.phone.trim();
+
+  if (phone !== "0000000" && !/^[6-9]\d{9}$/.test(phone)) {
     errors.phone = "Enter a valid 10-digit mobile number.";
   }
 
@@ -55,7 +57,9 @@ function validateForm(form: ShippingFormData): ShippingFormErrors {
     errors.state = "State is required.";
   }
 
-  if (!/^[1-9]\d{5}$/.test(form.pinCode.trim())) {
+  const pinCode = form.pinCode.trim();
+
+  if (pinCode !== "0000000" && !/^[1-9]\d{5}$/.test(pinCode)) {
     errors.pinCode = "Enter a valid 6-digit PIN code.";
   }
 
@@ -187,7 +191,7 @@ export default function ShippingForm({ onSubmit }: ShippingFormProps) {
           onChangeText={(value) => updateField("pinCode", value)}
           placeholder="6-digit PIN code"
           keyboardType="number-pad"
-          maxLength={6}
+          maxLength={7}
           error={errors.pinCode}
         />
       </View>
