@@ -1,6 +1,5 @@
 import {
   createContext,
-  useContext,
   useEffect,
   useMemo,
   useReducer,
@@ -13,7 +12,9 @@ import { cartReducer, initialCartState } from "./cart.reducer";
 import { loadCart, saveCart } from "./cart.storage";
 import type { CartContextValue } from "./cart.types";
 
-const CartContext = createContext<CartContextValue | undefined>(undefined);
+export const CartContext = createContext<CartContextValue | undefined>(
+  undefined,
+);
 
 interface CartProviderProps {
   children: ReactNode;
@@ -101,15 +102,4 @@ export function CartProvider({ children }: CartProviderProps) {
   }, [state.items, isHydrated]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
-}
-
-// Custom hook to access cart context.
-export function useCart() {
-  const context = useContext(CartContext);
-
-  if (!context) {
-    throw new Error("useCart must be used inside CartProvider.");
-  }
-
-  return context;
 }

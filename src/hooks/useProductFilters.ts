@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 
+import useDebounce from "@/hooks/useDebounce";
 import type { Product } from "@/types/product";
 
 export type SortOption =
@@ -13,15 +14,15 @@ export default function useProductFilters(products: Product[]) {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [sortOption, setSortOption] = useState<SortOption>("default");
 
-  // Generate categories dynamically from API products.
+  const debouncedSearchQuery = useDebounce(searchQuery, 400);
+
   const categories = useMemo(
     () => ["All", ...new Set(products.map((product) => product.category))],
     [products],
   );
 
-  // Apply search, category filtering and sorting together.
   const filteredProducts = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
+    const query = debouncedSearchQuery.trim().toLowerCase();
 
     const result = products.filter((product) => {
       const matchesCategory =
@@ -49,14 +50,12 @@ export default function useProductFilters(products: Product[]) {
         break;
 
       default:
-        // Preserve the original API order.
         break;
     }
 
     return result;
-  }, [products, searchQuery, selectedCategory, sortOption]);
+  }, [products, debouncedSearchQuery, selectedCategory, sortOption]);
 
-  // Reset all filters.
   const resetFilters = useCallback(() => {
     setSearchQuery("");
     setSelectedCategory("All");
