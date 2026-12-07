@@ -1,7 +1,17 @@
+import useAuth from "@/hooks/useAuth";
+import useImagePicker from "@/hooks/useImagePicker";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { ComponentProps } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Alert,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { COLORS } from "@/constants/theme";
@@ -33,6 +43,50 @@ function ProfileMenuItem({ icon, title, subtitle }: ProfileMenuItemProps) {
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const { user, logout } = useAuth();
+
+  const { imageUri, isPicking, pickFromGallery, takePhoto, removeImage } =
+    useImagePicker();
+
+  function handleImageOptions() {
+    const options = [
+      {
+        text: "Take Photo",
+        onPress: takePhoto,
+      },
+      {
+        text: "Choose from Gallery",
+        onPress: pickFromGallery,
+      },
+      ...(imageUri
+        ? [
+            {
+              text: "Remove Photo",
+              style: "destructive" as const,
+              onPress: removeImage,
+            },
+          ]
+        : []),
+      {
+        text: "Cancel",
+        style: "cancel" as const,
+      },
+    ];
+
+    Alert.alert(
+      "Profile Photo",
+      "Choose how you want to update your photo.",
+      options,
+    );
+  }
+
+  async function handleLogout() {
+    try {
+      await logout();
+    } catch (error) {
+      console.error("Logout failed:", error);
+    }
+  }
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -61,22 +115,44 @@ export default function ProfileScreen() {
           <View style={styles.heroTop}>
             <View style={styles.guestBadge}>
               <View style={styles.guestDot} />
-              <Text style={styles.guestBadgeText}>GUEST ACCOUNT</Text>
+              <Text style={styles.guestBadgeText}>MEMBER ACCOUNT</Text>
             </View>
 
             <Ionicons name="sparkles-outline" size={22} color={COLORS.accent} />
           </View>
 
           <View style={styles.profileIdentity}>
-            <View style={styles.avatar}>
-              <Ionicons name="person-outline" size={38} color={COLORS.accent} />
-            </View>
+            <Pressable
+              style={styles.avatar}
+              onPress={handleImageOptions}
+              disabled={isPicking}
+              accessibilityRole="button"
+              accessibilityLabel="Change profile photo"
+            >
+              {imageUri ? (
+                <Image source={{ uri: imageUri }} style={styles.avatarImage} />
+              ) : (
+                <Ionicons
+                  name="person-outline"
+                  size={38}
+                  color={COLORS.accent}
+                />
+              )}
+
+              <View style={styles.avatarEditButton}>
+                <Ionicons name="camera" size={13} color={COLORS.textOnAccent} />
+              </View>
+            </Pressable>
 
             <View style={styles.identityContent}>
               <Text style={styles.greeting}>Hello,</Text>
-              <Text style={styles.userName}>Guest.</Text>
+
+              <Text style={styles.userName}>
+                {user?.email.split("@")[0] ?? "Member"}.
+              </Text>
+
               <Text style={styles.welcomeMessage}>
-                Welcome to a more elevated experience.
+                {user?.email ?? "Welcome to AeroStore"}
               </Text>
             </View>
           </View>
@@ -146,6 +222,20 @@ export default function ProfileScreen() {
             color={COLORS.textSecondary}
           />
         </View>
+
+        {/* Logout */}
+        <Pressable
+          onPress={handleLogout}
+          style={({ pressed }) => [
+            styles.logoutButton,
+            pressed && styles.logoutButtonPressed,
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel="Log out"
+        >
+          <Ionicons name="log-out-outline" size={20} color="#E58B8B" />
+          <Text style={styles.logoutText}>LOG OUT</Text>
+        </Pressable>
 
         {/* Footer */}
         <View style={styles.footer}>
@@ -259,6 +349,27 @@ const styles = StyleSheet.create({
     borderColor: COLORS.borderSubtle,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
+  },
+
+  avatarImage: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 24,
+  },
+
+  avatarEditButton: {
+    position: "absolute",
+    right: -1,
+    bottom: -1,
+    width: 27,
+    height: 27,
+    borderRadius: 10,
+    backgroundColor: COLORS.accent,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: COLORS.card,
   },
 
   identityContent: {
@@ -392,6 +503,31 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.borderSubtle,
     padding: 15,
+  },
+
+  // Logout
+  logoutButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    minHeight: 54,
+    marginTop: 24,
+    backgroundColor: COLORS.card,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.borderSubtle,
+  },
+
+  logoutButtonPressed: {
+    opacity: 0.7,
+  },
+
+  logoutText: {
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 1.5,
+    color: "#E58B8B",
   },
 
   // Footer

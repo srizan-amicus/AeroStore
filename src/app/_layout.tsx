@@ -1,19 +1,45 @@
 import { Stack } from "expo-router";
 
 import { COLORS } from "@/constants/theme";
+import { AuthProvider } from "@/context/auth/AuthContext";
 import { CartProvider } from "@/context/cart/CartContext";
+import useAuth from "@/hooks/useAuth";
+
+function RootNavigator() {
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return null;
+  }
+
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: {
+          backgroundColor: COLORS.background,
+        },
+      }}
+    >
+      <Stack.Protected guard={!isAuthenticated}>
+        <Stack.Screen name="login" />
+      </Stack.Protected>
+
+      <Stack.Protected guard={isAuthenticated}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="profile" />
+        <Stack.Screen name="checkout" />
+      </Stack.Protected>
+    </Stack>
+  );
+}
 
 export default function RootLayout() {
   return (
-    <CartProvider>
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: {
-            backgroundColor: COLORS.background,
-          },
-        }}
-      />
-    </CartProvider>
+    <AuthProvider>
+      <CartProvider>
+        <RootNavigator />
+      </CartProvider>
+    </AuthProvider>
   );
 }

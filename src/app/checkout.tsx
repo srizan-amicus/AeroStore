@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,16 +14,17 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import ShippingForm from "@/components/checkout/ShippingForm";
 import { COLORS } from "@/constants/theme";
+import type { CartItem } from "@/context/cart/cart.types";
 import useCart from "@/hooks/useCart";
 import type { CheckoutSubmission } from "@/types/checkout";
 
 export default function CheckoutScreen() {
   const router = useRouter();
 
-  const { cartSubtotal, clearCart } = useCart();
+  const { items, clearCart, isHydrated } = useCart();
 
   const [submission, setSubmission] = useState<CheckoutSubmission | null>(null);
-
+  const [orderItems, setOrderItems] = useState<CartItem[]>([]);
   const [orderPlaced, setOrderPlaced] = useState(false);
 
   const formatPrice = (price: number) =>
@@ -32,14 +34,26 @@ export default function CheckoutScreen() {
       maximumFractionDigits: 0,
     }).format(price);
 
-  const orderTotal = submission ? cartSubtotal + submission.shippingCost : 0;
+  const orderSubtotal = orderItems.reduce(
+    (total, item) => total + item.price * item.quantity,
+    0,
+  );
 
-  const handlePlaceOrder = () => {
-    if (!submission) return;
+  const orderTotal = submission ? orderSubtotal + submission.shippingCost : 0;
+
+  function handleShippingSubmit(data: CheckoutSubmission) {
+    if (items.length === 0) return;
+
+    setOrderItems([...items]);
+    setSubmission(data);
+  }
+
+  function handlePlaceOrder() {
+    if (!submission || orderItems.length === 0) return;
 
     clearCart();
     setOrderPlaced(true);
-  };
+  }
 
   useEffect(() => {
     if (!orderPlaced) return;
@@ -50,6 +64,62 @@ export default function CheckoutScreen() {
 
     return () => clearTimeout(timeout);
   }, [orderPlaced, router]);
+
+  if (!isHydrated) {
+    return (
+      <SafeAreaView style={styles.container} edges={["top"]}>
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={COLORS.accent} />
+          <Text style={styles.loadingText}>Preparing your checkout...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (items.length === 0 && !submission && !orderPlaced) {
+    return (
+      <SafeAreaView style={styles.container} edges={["top"]}>
+        <View style={styles.header}>
+          <Pressable
+            onPress={() => router.back()}
+            style={styles.backButton}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+          >
+            <Ionicons name="arrow-back" size={21} color={COLORS.textPrimary} />
+          </Pressable>
+
+          <View style={styles.headerTitle}>
+            <Text style={styles.brand}>AEROSTORE</Text>
+            <Text style={styles.headerSubtitle}>CHECKOUT</Text>
+          </View>
+        </View>
+
+        <View style={styles.emptyContainer}>
+          <Ionicons name="bag-outline" size={48} color={COLORS.textSecondary} />
+
+          <Text style={styles.emptyTitle}>Your cart is empty</Text>
+
+          <Text style={styles.emptyDescription}>
+            Add some products to your cart before proceeding to checkout.
+          </Text>
+
+          <Pressable
+            style={styles.primaryButton}
+            onPress={() => router.replace("/(tabs)")}
+            accessibilityRole="button"
+          >
+            <Text style={styles.primaryButtonText}>Continue Shopping</Text>
+            <Ionicons
+              name="arrow-forward"
+              size={18}
+              color={COLORS.textOnAccent}
+            />
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -137,12 +207,46 @@ export default function CheckoutScreen() {
 
             <View style={styles.summaryDivider} />
 
+            <Text style={styles.summaryHeading}>
+              ORDER ITEMS ({orderItems.length})
+            </Text>
+
+            {orderItems.map((item) => (
+              <View key={item.id} style={styles.productRow}>
+                <Image
+                  source={{ uri: item.image }}
+                  style={styles.productImage}
+                  resizeMode="contain"
+                />
+
+                <View style={styles.productDetails}>
+                  <Text style={styles.productTitle} numberOfLines={2}>
+                    {item.title}
+                  </Text>
+
+                  <Text style={styles.productQuantity}>
+                    Qty: {item.quantity}
+                  </Text>
+
+                  <Text style={styles.productPrice}>
+                    {formatPrice(item.price)} each
+                  </Text>
+                </View>
+
+                <Text style={styles.productTotal}>
+                  {formatPrice(item.price * item.quantity)}
+                </Text>
+              </View>
+            ))}
+
+            <View style={styles.summaryDivider} />
+
             <Text style={styles.summaryHeading}>ORDER SUMMARY</Text>
 
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Products Subtotal</Text>
               <Text style={styles.summaryValue}>
-                {formatPrice(cartSubtotal)}
+                {formatPrice(orderSubtotal)}
               </Text>
             </View>
 
@@ -197,7 +301,7 @@ export default function CheckoutScreen() {
         </ScrollView>
       ) : (
         <View style={styles.formContainer}>
-          <ShippingForm onSubmit={setSubmission} />
+          <ShippingForm onSubmit={handleShippingSubmit} />
         </View>
       )}
     </SafeAreaView>
@@ -246,6 +350,36 @@ const styles = StyleSheet.create({
   },
   formContainer: {
     flex: 1,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 12,
+  },
+  loadingText: {
+    color: COLORS.textSecondary,
+    fontSize: 12,
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 35,
+  },
+  emptyTitle: {
+    color: COLORS.textPrimary,
+    fontSize: 22,
+    fontWeight: "800",
+    marginTop: 20,
+  },
+  emptyDescription: {
+    color: COLORS.textSecondary,
+    fontSize: 13,
+    lineHeight: 21,
+    textAlign: "center",
+    marginTop: 10,
+    marginBottom: 25,
   },
   confirmationContainer: {
     flexGrow: 1,
@@ -302,6 +436,41 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.borderSubtle,
     marginVertical: 17,
   },
+  productRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 18,
+  },
+  productImage: {
+    width: 58,
+    height: 65,
+    borderRadius: 9,
+    backgroundColor: COLORS.surface,
+  },
+  productDetails: {
+    flex: 1,
+    gap: 4,
+  },
+  productTitle: {
+    color: COLORS.textPrimary,
+    fontSize: 12,
+    fontWeight: "600",
+    lineHeight: 17,
+  },
+  productQuantity: {
+    color: COLORS.textSecondary,
+    fontSize: 11,
+  },
+  productPrice: {
+    color: COLORS.textSecondary,
+    fontSize: 10,
+  },
+  productTotal: {
+    color: COLORS.textPrimary,
+    fontSize: 12,
+    fontWeight: "700",
+  },
   summaryRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -331,7 +500,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   primaryButton: {
-    height: 54,
+    minHeight: 54,
     backgroundColor: COLORS.accent,
     borderRadius: 12,
     marginTop: 24,

@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useEffect,
   useMemo,
   useReducer,
@@ -22,26 +23,25 @@ interface CartProviderProps {
 
 export function CartProvider({ children }: CartProviderProps) {
   const [state, dispatch] = useReducer(cartReducer, initialCartState);
-
   const [isHydrated, setIsHydrated] = useState(false);
 
   const writeQueue = useRef<Promise<void>>(Promise.resolve());
 
-  // Load saved cart when the app starts.
+  // Restore the saved cart when the app starts.
   useEffect(() => {
     let isActive = true;
 
     async function initializeCart() {
       const savedCart = await loadCart();
 
-      if (isActive) {
-        dispatch({
-          type: "HYDRATE_CART",
-          items: savedCart,
-        });
+      if (!isActive) return;
 
-        setIsHydrated(true);
-      }
+      dispatch({
+        type: "HYDRATE_CART",
+        items: savedCart,
+      });
+
+      setIsHydrated(true);
     }
 
     initializeCart();
@@ -51,14 +51,42 @@ export function CartProvider({ children }: CartProviderProps) {
     };
   }, []);
 
-  // Save cart whenever its items change.
+  // Persist cart changes after hydration.
   useEffect(() => {
     if (!isHydrated) return;
 
-    writeQueue.current = writeQueue.current.then(() => saveCart(state.items));
+    writeQueue.current = writeQueue.current
+      .catch((error) => {
+        console.error("Previous cart write failed:", error);
+      })
+      .then(() => saveCart(state.items));
   }, [state.items, isHydrated]);
 
-  // Calculate cart values and expose cart functions.
+  const addToCart = useCallback(
+    (product: Parameters<CartContextValue["addToCart"]>[0]) => {
+      dispatch({ type: "ADD_ITEM", product });
+    },
+    [],
+  );
+
+  const decreaseQuantity = useCallback(
+    (productId: Parameters<CartContextValue["decreaseQuantity"]>[0]) => {
+      dispatch({ type: "DECREASE_ITEM", productId });
+    },
+    [],
+  );
+
+  const removeFromCart = useCallback(
+    (productId: Parameters<CartContextValue["removeFromCart"]>[0]) => {
+      dispatch({ type: "REMOVE_ITEM", productId });
+    },
+    [],
+  );
+
+  const clearCart = useCallback(() => {
+    dispatch({ type: "CLEAR_CART" });
+  }, []);
+
   const value = useMemo<CartContextValue>(() => {
     const cartCount = state.items.reduce(
       (total, item) => total + item.quantity,
@@ -75,31 +103,19 @@ export function CartProvider({ children }: CartProviderProps) {
       cartCount,
       cartSubtotal,
       isHydrated,
-
-      addToCart: (product) =>
-        dispatch({
-          type: "ADD_ITEM",
-          product,
-        }),
-
-      decreaseQuantity: (productId) =>
-        dispatch({
-          type: "DECREASE_ITEM",
-          productId,
-        }),
-
-      removeFromCart: (productId) =>
-        dispatch({
-          type: "REMOVE_ITEM",
-          productId,
-        }),
-
-      clearCart: () =>
-        dispatch({
-          type: "CLEAR_CART",
-        }),
+      addToCart,
+      decreaseQuantity,
+      removeFromCart,
+      clearCart,
     };
-  }, [state.items, isHydrated]);
+  }, [
+    state.items,
+    isHydrated,
+    addToCart,
+    decreaseQuantity,
+    removeFromCart,
+    clearCart,
+  ]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

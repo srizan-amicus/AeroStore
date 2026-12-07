@@ -4,7 +4,24 @@ import type { CartItem } from "./cart.types";
 
 const CART_STORAGE_KEY = "@aerostore/cart";
 
-// Retrieve saved cart
+function isValidCartItem(item: unknown): item is CartItem {
+  if (typeof item !== "object" || item === null) {
+    return false;
+  }
+
+  const cartItem = item as Record<string, unknown>;
+
+  return (
+    (typeof cartItem.id === "string" || typeof cartItem.id === "number") &&
+    typeof cartItem.title === "string" &&
+    typeof cartItem.price === "number" &&
+    typeof cartItem.quantity === "number" &&
+    Number.isInteger(cartItem.quantity) &&
+    cartItem.quantity >= 1 &&
+    cartItem.quantity <= 10
+  );
+}
+
 export async function loadCart(): Promise<CartItem[]> {
   try {
     const savedCart = await AsyncStorage.getItem(CART_STORAGE_KEY);
@@ -15,19 +32,16 @@ export async function loadCart(): Promise<CartItem[]> {
 
     if (!Array.isArray(parsedCart)) return [];
 
-    return parsedCart as CartItem[];
+    return parsedCart.filter(isValidCartItem);
   } catch (error) {
     console.error("Failed to load cart:", error);
     return [];
   }
 }
 
-// Save cart
 export async function saveCart(items: CartItem[]): Promise<void> {
   try {
-    const serializedCart = JSON.stringify(items);
-
-    await AsyncStorage.setItem(CART_STORAGE_KEY, serializedCart);
+    await AsyncStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
   } catch (error) {
     console.error("Failed to save cart:", error);
   }
