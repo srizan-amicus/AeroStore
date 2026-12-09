@@ -1,23 +1,39 @@
 import type { Product } from "@/types/product";
 
-const API_URL = "https://fakestoreapi.com/products";
+const API_URL = "https://dummyjson.com/products";
 
-// Shape returned by Fake Store API
+const PAGE_SIZE = 20;
+
 interface ApiProduct {
   id: number;
   title: string;
   price: number;
   category: string;
-  description: string;
-  image: string;
-  rating: {
-    rate: number;
-    count: number;
-  };
+  rating: number;
+  thumbnail: string;
 }
 
-export async function fetchProducts(signal?: AbortSignal): Promise<Product[]> {
-  const response = await fetch(API_URL, { signal });
+interface ApiProductsResponse {
+  products: ApiProduct[];
+  total: number;
+  skip: number;
+  limit: number;
+}
+
+export interface PaginatedProducts {
+  products: Product[];
+  total: number;
+  skip: number;
+  limit: number;
+}
+
+export async function fetchProducts(
+  signal?: AbortSignal,
+  skip = 0,
+): Promise<PaginatedProducts> {
+  const response = await fetch(`${API_URL}?limit=${PAGE_SIZE}&skip=${skip}`, {
+    signal,
+  });
 
   if (!response.ok) {
     throw new Error(`Failed to fetch products. Status: ${response.status}`);
@@ -25,18 +41,31 @@ export async function fetchProducts(signal?: AbortSignal): Promise<Product[]> {
 
   const data: unknown = await response.json();
 
-  if (!Array.isArray(data)) {
+  if (
+    typeof data !== "object" ||
+    data === null ||
+    !("products" in data) ||
+    !("total" in data) ||
+    !("skip" in data) ||
+    !("limit" in data) ||
+    !Array.isArray(data.products)
+  ) {
     throw new Error("Invalid product data received from API.");
   }
 
-  const apiProducts = data as ApiProduct[];
+  const result = data as ApiProductsResponse;
 
-  return apiProducts.map((item) => ({
-    id: String(item.id),
-    title: item.title,
-    price: item.price,
-    category: item.category,
-    rating: item.rating.rate,
-    image: item.image,
-  }));
+  return {
+    products: result.products.map((item) => ({
+      id: String(item.id),
+      title: item.title,
+      price: item.price,
+      category: item.category,
+      rating: item.rating,
+      image: item.thumbnail,
+    })),
+    total: result.total,
+    skip: result.skip,
+    limit: result.limit,
+  };
 }

@@ -22,11 +22,17 @@ interface ProfileMenuItemProps {
   icon: IconName;
   title: string;
   subtitle: string;
+  onPress?: () => void;
 }
 
-function ProfileMenuItem({ icon, title, subtitle }: ProfileMenuItemProps) {
+function ProfileMenuItem({
+  icon,
+  title,
+  subtitle,
+  onPress,
+}: ProfileMenuItemProps) {
   return (
-    <View style={styles.menuItem}>
+    <Pressable style={styles.menuItem} onPress={onPress} disabled={!onPress}>
       <View style={styles.menuIcon}>
         <Ionicons name={icon} size={21} color={COLORS.accent} />
       </View>
@@ -37,7 +43,7 @@ function ProfileMenuItem({ icon, title, subtitle }: ProfileMenuItemProps) {
       </View>
 
       <Ionicons name="arrow-forward" size={18} color={COLORS.textSecondary} />
-    </View>
+    </Pressable>
   );
 }
 
@@ -172,14 +178,15 @@ export default function ProfileScreen() {
         {/* Account menu */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>ACCOUNT</Text>
-          <Text style={styles.sectionIndex}>01 — 03</Text>
+          <Text style={styles.sectionIndex}>01 — 02</Text>
         </View>
 
         <View style={styles.menuContainer}>
           <ProfileMenuItem
-            icon="person-outline"
-            title="Personal Information"
-            subtitle="Your personal details"
+            icon="cube-outline"
+            title="My Orders"
+            subtitle="Your shopping history"
+            onPress={() => router.push("/orders")}
           />
 
           <View style={styles.menuDivider} />
@@ -188,14 +195,6 @@ export default function ProfileScreen() {
             icon="location-outline"
             title="Saved Addresses"
             subtitle="Your delivery destinations"
-          />
-
-          <View style={styles.menuDivider} />
-
-          <ProfileMenuItem
-            icon="cube-outline"
-            title="My Orders"
-            subtitle="Your shopping history"
           />
         </View>
 

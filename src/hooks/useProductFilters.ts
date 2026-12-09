@@ -24,7 +24,7 @@ export default function useProductFilters(products: Product[]) {
   const filteredProducts = useMemo(() => {
     const query = debouncedSearchQuery.trim().toLowerCase();
 
-    const result = products.filter((product) => {
+    const filtered = products.filter((product) => {
       const matchesCategory =
         selectedCategory === "All" || product.category === selectedCategory;
 
@@ -36,24 +36,25 @@ export default function useProductFilters(products: Product[]) {
       return matchesCategory && matchesSearch;
     });
 
-    switch (sortOption) {
-      case "price-low-high":
-        result.sort((a, b) => a.price - b.price);
-        break;
-
-      case "price-high-low":
-        result.sort((a, b) => b.price - a.price);
-        break;
-
-      case "rating":
-        result.sort((a, b) => b.rating - a.rating);
-        break;
-
-      default:
-        break;
+    if (sortOption === "default") {
+      return filtered;
     }
 
-    return result;
+    return filtered.sort((a, b) => {
+      switch (sortOption) {
+        case "price-low-high":
+          return a.price - b.price;
+
+        case "price-high-low":
+          return b.price - a.price;
+
+        case "rating":
+          return b.rating - a.rating;
+
+        default:
+          return 0;
+      }
+    });
   }, [products, debouncedSearchQuery, selectedCategory, sortOption]);
 
   const resetFilters = useCallback(() => {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import {
   Animated,
   Image,
@@ -19,7 +19,13 @@ interface ProductCardProps {
 
 const cardBackground = COLORS.card ?? COLORS.surface;
 
-export default function ProductCard({ product }: ProductCardProps) {
+const currencyFormatter = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+});
+
+function ProductCard({ product }: ProductCardProps) {
   const { items, addToCart, decreaseQuantity } = useCart();
 
   const cartItem = items.find((item) => item.id === product.id);
@@ -31,16 +37,10 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   const [feedback, setFeedback] = useState("");
 
-  const formattedPrice = new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 0,
-  });
-
   const totalPrice = product.price * (quantity || 1);
-  const displayPrice = formattedPrice.format(totalPrice);
+  const displayPrice = currencyFormatter.format(totalPrice);
 
-  const showQuantityControls = () => {
+  const showQuantityControls = useCallback(() => {
     scale.setValue(0.8);
 
     Animated.spring(scale, {
@@ -48,38 +48,41 @@ export default function ProductCard({ product }: ProductCardProps) {
       useNativeDriver: true,
       friction: 6,
     }).start();
-  };
+  }, [scale]);
 
-  const showFeedback = (message: string) => {
-    setFeedback(message);
+  const showFeedback = useCallback(
+    (message: string) => {
+      setFeedback(message);
 
-    messageOpacity.stopAnimation();
-    messageTranslateY.stopAnimation();
+      messageOpacity.stopAnimation();
+      messageTranslateY.stopAnimation();
 
-    messageOpacity.setValue(0);
-    messageTranslateY.setValue(-8);
+      messageOpacity.setValue(0);
+      messageTranslateY.setValue(-8);
 
-    Animated.sequence([
-      Animated.parallel([
+      Animated.sequence([
+        Animated.parallel([
+          Animated.timing(messageOpacity, {
+            toValue: 1,
+            duration: 180,
+            useNativeDriver: true,
+          }),
+          Animated.timing(messageTranslateY, {
+            toValue: 0,
+            duration: 180,
+            useNativeDriver: true,
+          }),
+        ]),
+        Animated.delay(900),
         Animated.timing(messageOpacity, {
-          toValue: 1,
-          duration: 180,
-          useNativeDriver: true,
-        }),
-        Animated.timing(messageTranslateY, {
           toValue: 0,
-          duration: 180,
+          duration: 250,
           useNativeDriver: true,
         }),
-      ]),
-      Animated.delay(900),
-      Animated.timing(messageOpacity, {
-        toValue: 0,
-        duration: 250,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  };
+      ]).start();
+    },
+    [messageOpacity, messageTranslateY],
+  );
 
   useEffect(() => {
     return () => {
@@ -88,25 +91,25 @@ export default function ProductCard({ product }: ProductCardProps) {
     };
   }, [messageOpacity, messageTranslateY]);
 
-  const handleAdd = () => {
+  const handleAdd = useCallback(() => {
     addToCart(product);
     showQuantityControls();
     showFeedback("Item added");
-  };
+  }, [addToCart, product, showQuantityControls, showFeedback]);
 
-  const handleIncrease = () => {
+  const handleIncrease = useCallback(() => {
     if (quantity >= 10) return;
 
     addToCart(product);
     showFeedback("Item added");
-  };
+  }, [quantity, addToCart, product, showFeedback]);
 
-  const handleDecrease = () => {
+  const handleDecrease = useCallback(() => {
     if (quantity <= 0) return;
 
     decreaseQuantity(product.id);
     showFeedback("Item removed");
-  };
+  }, [quantity, decreaseQuantity, product.id, showFeedback]);
 
   return (
     <Card variant="default" padding="none" style={styles.card}>
@@ -118,7 +121,6 @@ export default function ProductCard({ product }: ProductCardProps) {
           accessibilityLabel={product.title}
         />
 
-        {/* Animated cart feedback */}
         <Animated.View
           pointerEvents="none"
           style={[
@@ -199,6 +201,8 @@ export default function ProductCard({ product }: ProductCardProps) {
     </Card>
   );
 }
+
+export default memo(ProductCard);
 
 const styles = StyleSheet.create({
   card: {

@@ -27,9 +27,9 @@ export default function CartScreen() {
   } = useCart();
 
   const formattedPrice = (price: number) =>
-    new Intl.NumberFormat("en-IN", {
+    new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: "INR",
+      currency: "USD",
       maximumFractionDigits: 0,
     }).format(price);
 

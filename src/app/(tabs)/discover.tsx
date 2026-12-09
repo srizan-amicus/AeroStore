@@ -24,7 +24,16 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function DiscoverScreen() {
-  const { products, isLoading, isRefreshing, error, refresh } = useProducts();
+  const {
+    products,
+    isLoading,
+    isRefreshing,
+    isLoadingMore,
+    hasMore,
+    error,
+    refresh,
+    loadMore,
+  } = useProducts();
 
   const { category } = useLocalSearchParams<{ category?: string }>();
 
@@ -89,6 +98,12 @@ export default function DiscoverScreen() {
         numColumns={2}
         columnWrapperStyle={styles.columnWrapper}
         contentContainerStyle={styles.listContent}
+        onEndReached={() => {
+          if (hasMore) {
+            loadMore();
+          }
+        }}
+        onEndReachedThreshold={0.5}
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
@@ -153,7 +168,7 @@ export default function DiscoverScreen() {
 
             {error && (
               <Text style={styles.refreshError}>
-                Refresh failed. Showing previously loaded products.
+                Couldn't update products. Pull down to refresh.
               </Text>
             )}
           </View>
@@ -163,6 +178,16 @@ export default function DiscoverScreen() {
             <ProductCard product={item} />
           </View>
         )}
+        ListFooterComponent={
+          isLoadingMore ? (
+            <View style={styles.footerLoader}>
+              <ActivityIndicator size="small" color={COLORS.accent} />
+              <Text style={styles.stateText}>Loading more products...</Text>
+            </View>
+          ) : (
+            <></>
+          )
+        }
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <Text style={styles.emptyTitle}>
@@ -285,6 +310,13 @@ const styles = StyleSheet.create({
   columnWrapper: {
     justifyContent: "space-between",
     marginBottom: 16,
+  },
+
+  footerLoader: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 24,
+    gap: 10,
   },
 
   emptyContainer: {

@@ -3,6 +3,7 @@ import { Stack } from "expo-router";
 import { COLORS } from "@/constants/theme";
 import { AuthProvider } from "@/context/auth/AuthContext";
 import { CartProvider } from "@/context/cart/CartContext";
+import { OrderProvider } from "@/context/orders/OrderContext";
 import useAuth from "@/hooks/useAuth";
 
 function RootNavigator() {
@@ -29,6 +30,7 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="profile" />
         <Stack.Screen name="checkout" />
+        <Stack.Screen name="orders" />
       </Stack.Protected>
     </Stack>
   );
@@ -38,7 +40,9 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <CartProvider>
-        <RootNavigator />
+        <OrderProvider>
+          <RootNavigator />
+        </OrderProvider>
       </CartProvider>
     </AuthProvider>
   );

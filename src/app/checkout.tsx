@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -16,21 +17,24 @@ import ShippingForm from "@/components/checkout/ShippingForm";
 import { COLORS } from "@/constants/theme";
 import type { CartItem } from "@/context/cart/cart.types";
 import useCart from "@/hooks/useCart";
+import useOrders from "@/hooks/useOrders";
 import type { CheckoutSubmission } from "@/types/checkout";
 
 export default function CheckoutScreen() {
   const router = useRouter();
 
   const { items, clearCart, isHydrated } = useCart();
+  const { createOrder, isHydrated: ordersHydrated } = useOrders();
 
   const [submission, setSubmission] = useState<CheckoutSubmission | null>(null);
   const [orderItems, setOrderItems] = useState<CartItem[]>([]);
   const [orderPlaced, setOrderPlaced] = useState(false);
+  const [isPlacingOrder, setIsPlacingOrder] = useState(false);
 
   const formatPrice = (price: number) =>
-    new Intl.NumberFormat("en-IN", {
+    new Intl.NumberFormat("en-US", {
       style: "currency",
-      currency: "INR",
+      currency: "USD",
       maximumFractionDigits: 0,
     }).format(price);
 
@@ -48,11 +52,38 @@ export default function CheckoutScreen() {
     setSubmission(data);
   }
 
-  function handlePlaceOrder() {
-    if (!submission || orderItems.length === 0) return;
+  async function handlePlaceOrder() {
+    if (
+      !submission ||
+      orderItems.length === 0 ||
+      isPlacingOrder ||
+      !ordersHydrated
+    ) {
+      return;
+    }
 
-    clearCart();
-    setOrderPlaced(true);
+    try {
+      setIsPlacingOrder(true);
+
+      await createOrder({
+        items: orderItems,
+        shippingDetails: submission.shippingDetails,
+        shippingMethod: submission.shippingMethod,
+        shippingCost: submission.shippingCost,
+      });
+
+      clearCart();
+      setOrderPlaced(true);
+    } catch (error) {
+      console.error("Failed to place order:", error);
+
+      Alert.alert(
+        "Order Failed",
+        "We couldn't save your order. Please try again.",
+      );
+    } finally {
+      setIsPlacingOrder(false);
+    }
   }
 
   useEffect(() => {
@@ -65,7 +96,7 @@ export default function CheckoutScreen() {
     return () => clearTimeout(timeout);
   }, [orderPlaced, router]);
 
-  if (!isHydrated) {
+  if (!isHydrated || !ordersHydrated) {
     return (
       <SafeAreaView style={styles.container} edges={["top"]}>
         <View style={styles.loadingContainer}>
@@ -277,21 +308,32 @@ export default function CheckoutScreen() {
           </View>
 
           <Pressable
-            style={styles.primaryButton}
+            style={[
+              styles.primaryButton,
+              isPlacingOrder && styles.disabledButton,
+            ]}
             onPress={handlePlaceOrder}
+            disabled={isPlacingOrder}
             accessibilityRole="button"
           >
-            <Text style={styles.primaryButtonText}>Order Now</Text>
-            <Ionicons
-              name="arrow-forward"
-              size={18}
-              color={COLORS.textOnAccent}
-            />
+            {isPlacingOrder ? (
+              <ActivityIndicator size="small" color={COLORS.textOnAccent} />
+            ) : (
+              <>
+                <Text style={styles.primaryButtonText}>Order Now</Text>
+                <Ionicons
+                  name="arrow-forward"
+                  size={18}
+                  color={COLORS.textOnAccent}
+                />
+              </>
+            )}
           </Pressable>
 
           <Pressable
             style={styles.secondaryButton}
             onPress={() => setSubmission(null)}
+            disabled={isPlacingOrder}
             accessibilityRole="button"
           >
             <Text style={styles.secondaryButtonText}>
@@ -513,6 +555,9 @@ const styles = StyleSheet.create({
     color: COLORS.textOnAccent,
     fontSize: 14,
     fontWeight: "700",
+  },
+  disabledButton: {
+    opacity: 0.65,
   },
   secondaryButton: {
     padding: 16,
