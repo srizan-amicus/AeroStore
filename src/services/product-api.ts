@@ -1,6 +1,6 @@
 import type { Product } from "@/types/product";
 
-const API_URL = "https://dummyjson.com/products";
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL;
 
 const PAGE_SIZE = 20;
 
@@ -31,9 +31,14 @@ export async function fetchProducts(
   signal?: AbortSignal,
   skip = 0,
 ): Promise<PaginatedProducts> {
-  const response = await fetch(`${API_URL}?limit=${PAGE_SIZE}&skip=${skip}`, {
-    signal,
-  });
+  if (!API_BASE_URL) {
+    throw new Error("EXPO_PUBLIC_API_BASE_URL is not configured.");
+  }
+
+  const response = await fetch(
+    `${API_BASE_URL}/products?limit=${PAGE_SIZE}&skip=${skip}`,
+    { signal },
+  );
 
   if (!response.ok) {
     throw new Error(`Failed to fetch products. Status: ${response.status}`);

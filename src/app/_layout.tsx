@@ -1,5 +1,6 @@
 import { Stack } from "expo-router";
 
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { COLORS } from "@/constants/theme";
 import { AuthProvider } from "@/context/auth/AuthContext";
 import { CartProvider } from "@/context/cart/CartContext";
@@ -38,12 +39,14 @@ function RootNavigator() {
 
 export default function RootLayout() {
   return (
-    <AuthProvider>
-      <CartProvider>
-        <OrderProvider>
-          <RootNavigator />
-        </OrderProvider>
-      </CartProvider>
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <CartProvider>
+          <OrderProvider>
+            <RootNavigator />
+          </OrderProvider>
+        </CartProvider>
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }
